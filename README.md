@@ -140,7 +140,18 @@ python fix_and_validate_flow.py \
 
 ## Example: Card-Management IVR Architecture (sanitised)
 
-The `examples/` folder contains a sanitised version of a real production IVR. **Full flow: 73 actions, 172 edges.**
+[`examples/card_management_ivr.json`](examples/card_management_ivr.json) is a
+sanitised, reduced version of the production IVR described above — **31 actions,
+58 transitions**, covering every path in the diagram below with no real account
+IDs, instance IDs or ARNs in it. The production flow it was reduced from runs to
+73 actions and 172 edges; that flow is not published.
+
+The example is also the test fixture, so a change that breaks it breaks the build.
+
+```bash
+python3 connect_flow_to_drawio.py -i examples/card_management_ivr.json -o ivr.drawio
+python3 fix_and_validate_flow.py  -i examples/card_management_ivr.json -c arns.json -o ready.json
+```
 
 ```
 Entry
@@ -173,13 +184,28 @@ Main Menu (DTMF)
 | `freeze-card` | Temporarily suspends card |
 | `block-replace-card` | Permanently blocks card and triggers replacement |
 
-## Performance Notes
+## Tests
 
-Tested against the 73-action, 172-edge production flow (65 KB JSON):
+```bash
+python3 test/test_tools.py
+# 35 tests, standard library only, no network
+```
 
-- `connect_flow_to_drawio.py` — runs in **< 1 second**, output is ~69 KB XML
-- `fix_and_validate_flow.py` — runs in **< 0.5 seconds** including full graph validation
-- Both scripts are O(n) in number of actions — no exponential edge cases
+Covering: XML well-formedness, one node per action, coordinate normalisation from
+negative designer positions, error-edge suppression, DTMF condition labelling,
+the no-metadata fallback, boolean and language repair, substitution ordering,
+dangling references, duplicate identifiers, unreachable blocks, and the refusal
+to write an invalid flow.
+
+## Performance
+
+Measured against the sanitised 31-action example, and previously against the
+73-action, 172-edge production flow (65 KB JSON):
+
+- `connect_flow_to_drawio.py` — well under a second; output is ~23 KB XML for the
+  example, ~69 KB for the production flow
+- `fix_and_validate_flow.py` — well under a second including full graph validation
+- Both are O(n) in the number of actions; there are no exponential edge cases
 
 ## Known Limitations
 
@@ -196,3 +222,27 @@ Amazon Connect is widely used in fintech, healthtech, and enterprise contact-cen
 
 ---
 
+
+## Repo layout
+
+```
+amazon-connect-flow-tools/
+├── connect_flow_to_drawio.py      flow JSON → draw.io diagram
+├── fix_and_validate_flow.py       repair → substitute → validate
+├── arns.json                      config template; copy per environment
+├── examples/
+│   └── card_management_ivr.json   sanitised 31-action IVR, also the test fixture
+├── test/test_tools.py             35 tests, stdlib only
+└── README.md, LICENSE
+```
+
+## Requirements
+
+Python 3.8 or later. Nothing else — no `pip install`, no `boto3`, no AWS
+credentials, no network access. That is deliberate: these run in CI and on
+locked-down laptops, and a tool that needs credentials to read a JSON file is a
+tool people stop using.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

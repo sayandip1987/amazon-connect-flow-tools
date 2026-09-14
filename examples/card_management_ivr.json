@@ -1,0 +1,796 @@
+{
+  "Version": "2019-10-30",
+  "StartAction": "set-logging",
+  "Metadata": {
+    "entryPointPosition": {
+      "x": -300,
+      "y": -140
+    },
+    "ActionMetadata": {
+      "set-logging": {
+        "position": {
+          "x": -300,
+          "y": -140
+        }
+      },
+      "set-tts": {
+        "position": {
+          "x": -20,
+          "y": -140
+        }
+      },
+      "set-recording": {
+        "position": {
+          "x": 260,
+          "y": -140
+        }
+      },
+      "set-queue": {
+        "position": {
+          "x": 540,
+          "y": -140
+        }
+      },
+      "ani-lookup": {
+        "position": {
+          "x": 820,
+          "y": -140
+        }
+      },
+      "check-ani": {
+        "position": {
+          "x": -300,
+          "y": 50
+        }
+      },
+      "ssn-loop": {
+        "position": {
+          "x": -20,
+          "y": 50
+        }
+      },
+      "prompt-ssn": {
+        "position": {
+          "x": 260,
+          "y": 50
+        }
+      },
+      "verify-ssn": {
+        "position": {
+          "x": 540,
+          "y": 50
+        }
+      },
+      "check-ssn": {
+        "position": {
+          "x": 820,
+          "y": 50
+        }
+      },
+      "mfa-loop": {
+        "position": {
+          "x": -300,
+          "y": 240
+        }
+      },
+      "prompt-mfa": {
+        "position": {
+          "x": -20,
+          "y": 240
+        }
+      },
+      "mfa-validate": {
+        "position": {
+          "x": 260,
+          "y": 240
+        }
+      },
+      "check-mfa": {
+        "position": {
+          "x": 540,
+          "y": 240
+        }
+      },
+      "auth-success": {
+        "position": {
+          "x": 820,
+          "y": 240
+        }
+      },
+      "main-menu": {
+        "position": {
+          "x": -300,
+          "y": 430
+        }
+      },
+      "card-submenu": {
+        "position": {
+          "x": -20,
+          "y": 430
+        }
+      },
+      "get-card-status-block": {
+        "position": {
+          "x": 260,
+          "y": 430
+        }
+      },
+      "check-status-block": {
+        "position": {
+          "x": 540,
+          "y": 430
+        }
+      },
+      "block-replace": {
+        "position": {
+          "x": 820,
+          "y": 430
+        }
+      },
+      "confirm-block": {
+        "position": {
+          "x": -300,
+          "y": 620
+        }
+      },
+      "already-blocked": {
+        "position": {
+          "x": -20,
+          "y": 620
+        }
+      },
+      "get-card-status-freeze": {
+        "position": {
+          "x": 260,
+          "y": 620
+        }
+      },
+      "freeze-card": {
+        "position": {
+          "x": 540,
+          "y": 620
+        }
+      },
+      "confirm-freeze": {
+        "position": {
+          "x": 820,
+          "y": 620
+        }
+      },
+      "transfer-payments": {
+        "position": {
+          "x": -300,
+          "y": 810
+        }
+      },
+      "queue-payments": {
+        "position": {
+          "x": -20,
+          "y": 810
+        }
+      },
+      "transfer-agent": {
+        "position": {
+          "x": 260,
+          "y": 810
+        }
+      },
+      "queue-agent": {
+        "position": {
+          "x": 540,
+          "y": 810
+        }
+      },
+      "offline-message": {
+        "position": {
+          "x": 820,
+          "y": 810
+        }
+      },
+      "disconnect": {
+        "position": {
+          "x": -300,
+          "y": 1000
+        }
+      }
+    }
+  },
+  "Actions": [
+    {
+      "Identifier": "set-logging",
+      "Type": "UpdateFlowLoggingBehavior",
+      "Parameters": {
+        "FlowLoggingBehavior": "Enabled"
+      },
+      "Transitions": {
+        "NextAction": "set-tts"
+      }
+    },
+    {
+      "Identifier": "set-tts",
+      "Type": "UpdateContactTextToSpeechVoice",
+      "Parameters": {
+        "TextToSpeechVoice": "Amy",
+        "TextToSpeechEngine": "Neural"
+      },
+      "Transitions": {
+        "NextAction": "set-recording"
+      }
+    },
+    {
+      "Identifier": "set-recording",
+      "Type": "UpdateContactRecordingBehavior",
+      "Parameters": {
+        "RecordingBehaviorOption": "Enable",
+        "RecordingParticipantOption": "Both"
+      },
+      "Transitions": {
+        "NextAction": "set-queue"
+      }
+    },
+    {
+      "Identifier": "set-queue",
+      "Type": "UpdateContactTargetQueue",
+      "Parameters": {
+        "QueueId": "arn:aws:connect:REGION:ACCOUNT_ID:instance/INSTANCE_ID/queue/QUEUE_ID"
+      },
+      "Transitions": {
+        "NextAction": "ani-lookup"
+      }
+    },
+    {
+      "Identifier": "ani-lookup",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_ANI_LOOKUP",
+        "InvocationTimeLimitSeconds": "6"
+      },
+      "Transitions": {
+        "NextAction": "check-ani",
+        "Errors": [
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "check-ani",
+      "Type": "CheckContactAttributes",
+      "Parameters": {
+        "ComparisonValue": "$.External.aniMatched"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "ssn-loop",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "true"
+              ]
+            }
+          },
+          {
+            "NextAction": "mfa-loop",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "false"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "mfa-loop",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "ssn-loop",
+      "Type": "Loop",
+      "Parameters": {
+        "LoopCount": "2"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "prompt-ssn",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "ContinueLooping"
+              ]
+            }
+          },
+          {
+            "NextAction": "offline-message",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "DoneLooping"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "prompt-ssn",
+      "Type": "GetParticipantInput",
+      "Parameters": {
+        "Text": "Please enter the last four digits of your social security number.",
+        "MaxDigits": "4",
+        "StoreInput": "true"
+      },
+      "Transitions": {
+        "NextAction": "verify-ssn",
+        "Errors": [
+          {
+            "NextAction": "ssn-loop",
+            "ErrorType": "InputTimeLimitExceeded"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "verify-ssn",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_VERIFY_SSN"
+      },
+      "Transitions": {
+        "NextAction": "check-ssn",
+        "Errors": [
+          {
+            "NextAction": "ssn-loop",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "check-ssn",
+      "Type": "CheckContactAttributes",
+      "Parameters": {
+        "ComparisonValue": "$.External.verified"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "auth-success",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "true"
+              ]
+            }
+          },
+          {
+            "NextAction": "ssn-loop",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "false"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "ssn-loop",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "mfa-loop",
+      "Type": "Loop",
+      "Parameters": {
+        "LoopCount": "2"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "prompt-mfa",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "ContinueLooping"
+              ]
+            }
+          },
+          {
+            "NextAction": "offline-message",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "DoneLooping"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "prompt-mfa",
+      "Type": "GetParticipantInput",
+      "Parameters": {
+        "Text": "Please enter your registered phone number, then your card number.",
+        "MaxDigits": "16",
+        "StoreInput": "true"
+      },
+      "Transitions": {
+        "NextAction": "mfa-validate",
+        "Errors": [
+          {
+            "NextAction": "mfa-loop",
+            "ErrorType": "InputTimeLimitExceeded"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "mfa-validate",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_MFA_VALIDATE"
+      },
+      "Transitions": {
+        "NextAction": "check-mfa",
+        "Errors": [
+          {
+            "NextAction": "mfa-loop",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "check-mfa",
+      "Type": "CheckContactAttributes",
+      "Parameters": {
+        "ComparisonValue": "$.External.verified"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "auth-success",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "true"
+              ]
+            }
+          },
+          {
+            "NextAction": "mfa-loop",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "false"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "mfa-loop",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "auth-success",
+      "Type": "UpdateContactAttributes",
+      "Parameters": {
+        "Attributes": {
+          "authenticated": "true",
+          "authMethod": "$.External.method"
+        }
+      },
+      "Transitions": {
+        "NextAction": "main-menu"
+      }
+    },
+    {
+      "Identifier": "main-menu",
+      "Type": "GetParticipantInput",
+      "Parameters": {
+        "Text": "Press 1 for card services, 2 for payments, or 0 to speak to an agent.",
+        "MaxDigits": "1"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "card-submenu",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "1"
+              ]
+            }
+          },
+          {
+            "NextAction": "transfer-payments",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "2"
+              ]
+            }
+          },
+          {
+            "NextAction": "transfer-agent",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "0"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "main-menu",
+            "ErrorType": "NoMatchingCondition"
+          },
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "InputTimeLimitExceeded"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "card-submenu",
+      "Type": "GetParticipantInput",
+      "Parameters": {
+        "Text": "Press 1 to block and replace your card, or 2 to freeze it.",
+        "MaxDigits": "1"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "get-card-status-block",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "1"
+              ]
+            }
+          },
+          {
+            "NextAction": "get-card-status-freeze",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "2"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "card-submenu",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "get-card-status-block",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_GET_CARD_STATUS"
+      },
+      "Transitions": {
+        "NextAction": "check-status-block",
+        "Errors": [
+          {
+            "NextAction": "transfer-agent",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "check-status-block",
+      "Type": "CheckContactAttributes",
+      "Parameters": {
+        "ComparisonValue": "$.External.cardStatus"
+      },
+      "Transitions": {
+        "Conditions": [
+          {
+            "NextAction": "block-replace",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "ACTIVE"
+              ]
+            }
+          },
+          {
+            "NextAction": "block-replace",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "FROZEN"
+              ]
+            }
+          },
+          {
+            "NextAction": "already-blocked",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "BLOCKED"
+              ]
+            }
+          }
+        ],
+        "Errors": [
+          {
+            "NextAction": "transfer-agent",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "block-replace",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_BLOCK_REPLACE"
+      },
+      "Transitions": {
+        "NextAction": "confirm-block",
+        "Errors": [
+          {
+            "NextAction": "transfer-agent",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "confirm-block",
+      "Type": "MessageParticipant",
+      "Parameters": {
+        "Text": "Your card is blocked and a replacement is on its way. It arrives within five working days."
+      },
+      "Transitions": {
+        "NextAction": "disconnect"
+      }
+    },
+    {
+      "Identifier": "already-blocked",
+      "Type": "MessageParticipant",
+      "Parameters": {
+        "Text": "That card is already blocked. A replacement has been issued."
+      },
+      "Transitions": {
+        "NextAction": "disconnect"
+      }
+    },
+    {
+      "Identifier": "get-card-status-freeze",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_GET_CARD_STATUS"
+      },
+      "Transitions": {
+        "NextAction": "freeze-card",
+        "Errors": [
+          {
+            "NextAction": "transfer-agent",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "freeze-card",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT_ID:function:PLACEHOLDER_FREEZE_CARD"
+      },
+      "Transitions": {
+        "NextAction": "confirm-freeze",
+        "Errors": [
+          {
+            "NextAction": "transfer-agent",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "confirm-freeze",
+      "Type": "MessageParticipant",
+      "Parameters": {
+        "Text": "Your card is frozen. Call back at any time to unfreeze it."
+      },
+      "Transitions": {
+        "NextAction": "disconnect"
+      }
+    },
+    {
+      "Identifier": "transfer-payments",
+      "Type": "UpdateContactTargetQueue",
+      "Parameters": {
+        "QueueId": "arn:aws:connect:REGION:ACCOUNT_ID:instance/INSTANCE_ID/queue/PAYMENT_QUEUE_ID"
+      },
+      "Transitions": {
+        "NextAction": "queue-payments"
+      }
+    },
+    {
+      "Identifier": "queue-payments",
+      "Type": "TransferContactToQueue",
+      "Parameters": {},
+      "Transitions": {
+        "Errors": [
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "QueueAtCapacity"
+          },
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "transfer-agent",
+      "Type": "UpdateContactTargetQueue",
+      "Parameters": {
+        "QueueId": "arn:aws:connect:REGION:ACCOUNT_ID:instance/INSTANCE_ID/queue/QUEUE_ID"
+      },
+      "Transitions": {
+        "NextAction": "queue-agent"
+      }
+    },
+    {
+      "Identifier": "queue-agent",
+      "Type": "TransferContactToQueue",
+      "Parameters": {},
+      "Transitions": {
+        "Errors": [
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "QueueAtCapacity"
+          },
+          {
+            "NextAction": "offline-message",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "offline-message",
+      "Type": "MessageParticipant",
+      "Parameters": {
+        "Text": "Our advisers are not available right now. Please call back between 8am and 8pm."
+      },
+      "Transitions": {
+        "NextAction": "disconnect"
+      }
+    },
+    {
+      "Identifier": "disconnect",
+      "Type": "DisconnectParticipant",
+      "Parameters": {},
+      "Transitions": {}
+    }
+  ]
+}

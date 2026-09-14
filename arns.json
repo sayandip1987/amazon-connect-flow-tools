@@ -1,0 +1,18 @@
+{
+  "_comment": "Environment-specific identifiers. Copy per environment (arns.uat.json, arns.prod.json) and pass with --config. Every key is a literal string replaced wherever it appears in the export.",
+
+  "ACCOUNT_ID": "111122223333",
+  "REGION": "eu-west-2",
+  "INSTANCE_ID": "aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb",
+  "QUEUE_ID": "cccccccc-4444-5555-6666-dddddddddddd",
+  "PAYMENT_QUEUE_ID": "eeeeeeee-7777-8888-9999-ffffffffffff",
+
+  "LAMBDAS": {
+    "PLACEHOLDER_ANI_LOOKUP": "ani-lookup",
+    "PLACEHOLDER_VERIFY_SSN": "verify-ssn",
+    "PLACEHOLDER_MFA_VALIDATE": "multi-factor-validate",
+    "PLACEHOLDER_GET_CARD_STATUS": "get-card-status",
+    "PLACEHOLDER_FREEZE_CARD": "freeze-card",
+    "PLACEHOLDER_BLOCK_REPLACE": "block-replace-card"
+  }
+}

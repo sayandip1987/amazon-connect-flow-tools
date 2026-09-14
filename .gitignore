@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.drawio
+!examples/*.drawio
+.DS_Store
