@@ -1,5 +1,7 @@
 # Amazon Connect Contact-Flow Tooling
 
+Amazon Connect is widely used in fintech, healthtech and enterprise contact-centres, and developer tooling around it is sparse. The motivation came from production pain: a failed import at 11pm before a go-live, with a generic "Failed to import flow" error caused by a single placeholder ARN; a code review where the only answer to "what does this flow do?" was "import it and look"; ARN-hunting across three environments before every deployment.
+
 Python utilities for Amazon Connect contact-flow JSON. They render a flow as a
 draw.io diagram, fix ARN substitutions between environments, and validate an
 export before you import it. Built from production fintech IVR work and used
@@ -31,7 +33,7 @@ python3 test/test_tools.py
 
 Amazon Connect exports contact flows as opaque JSON blobs. Working with them in a team is painful:
 
-| Pain Point | Impact |
+| What hurts | What it costs |
 |---|---|
 | No visual diff | Can't see what changed between two versions without re-importing |
 | Hardcoded ARNs | Flows exported from UAT break on import to Prod, because every ARN is environment-specific |
@@ -60,18 +62,7 @@ python connect_flow_to_drawio.py \
 
 **Trade-off:** Auto-layout (Dagre/ELK) was considered but rejected. It would reorder blocks away from the designer's layout, making the two views harder to compare mentally.
 
-**Block colour legend:**
-
-| Colour | Block types |
-|---|---|
-| 🔵 Blue | Set Logging, Set TTS Voice, Set Recording, Set Queue |
-| 🟣 Purple | Lambda invocations |
-| 🟢 Green | Update Contact Attributes |
-| 🟡 Yellow | Check Attributes, Play Message, Get Participant Input |
-| 🟠 Orange | Loop |
-| 🔴 Red/Pink | Transfer to Queue, Disconnect |
-
-Edge styles: solid green = success path · yellow = DTMF condition with digit label · dashed red = error path.
+The block colour legend and the edge styles are in [docs/flows.md](docs/flows.md).
 
 ### 2. `fix_and_validate_flow.py`
 
@@ -158,47 +149,15 @@ Main Menu (DTMF)
 
 ## What the flows do in production
 
-The toolkit was built and validated on a production fintech card-management IVR handling thousands of daily calls. Documented patterns:
+The toolkit was built and validated on a production fintech card-management IVR handling daily call volume. Documented patterns:
 
-**Card Block / Hotlist.** "My card has been stolen, block it immediately"
+- **Card Block / Hotlist.** "My card has been stolen, block it immediately"
+- **Card Freeze / Unfreeze.** "I'm travelling, freeze my card for two weeks"
+- **Payment Collection / Balance Enquiry.** "What's my minimum payment due?"
+- **Caller Authentication (ANI + MFA).** Two-path system, ANI match or full MFA
+- **Agent Transfer with Queue Fallback.** DTMF 0 goes to the main customer-service queue
 
-```
-ANI Lookup Lambda → Card Status Check → Block & Replace Lambda → Confirm → Disconnect
-                                                              ↘ [error] → Transfer to Agent
-```
-
-The `GetCardStatus` Lambda can return `ALREADY_BLOCKED`, `ACTIVE`, or error, and each maps to a different `CheckContactAttributes` branch. Reviewing that logic in raw JSON means tracing it by hand.
-
-**Card Freeze / Unfreeze.** "I'm travelling, freeze my card for two weeks"
-
-```
-Main Menu [DTMF 1] → Sub-menu: [1] Block+Replace      [2] Freeze
-                              ↓                          ↓
-                        ivr-block-replace          ivr-freeze-card
-```
-
-Both paths share a preceding `GetCardStatus` Lambda. The visualiser makes the shared node obvious; in raw JSON you would trace `NextAction` UUIDs manually across 73 action blocks.
-
-**Payment Collection / Balance Enquiry.** "What's my minimum payment due?"
-
-```
-Main Menu [DTMF 2] → Transfer to Payment Queue
-                    ├── [capacity available] → Agent
-                    └── [at capacity / error] → Offline message → Disconnect
-```
-
-**Caller Authentication (ANI + MFA).** Two-path system:
-
-```
-ANI Lookup Lambda
-├── [matched]     → SSN Verify loop (×2)                              → Auth Success
-├── [not matched] → MFA loop: phone + card + SSN (×2 each)            → Auth Success
-└── [error]       → Offline message → Disconnect
-```
-
-Amazon Connect implements retry loops via a `Loop` action block with a counter. In JSON that is a numeric count increment buried in contact attributes, and the draw.io converter renders the loop arrow back to the entry point instead.
-
-**Agent Transfer with Queue Fallback.** DTMF 0 goes to the main customer-service queue. `UpdateContactTargetQueue` (set destination) then `TransferContactToQueue` (initiate transfer), with an error path that plays "agents offline" and disconnects. **Trade-off documented:** setting the queue in a separate block, rather than hardcoding it in the transfer block, lets the same transfer block be reused across multiple sub-menus by updating the queue attribute upstream. That reduces duplicated blocks in large flows.
+The branch trees behind each of these, and the trade-offs taken inside them, are in [docs/flows.md](docs/flows.md).
 
 ## Tests
 
@@ -240,10 +199,6 @@ Measured against the sanitised 31-action example, and previously against the
 | draw.io output is static | Interactive filtering ("show only error paths") would need a web frontend |
 | ARN config is flat | Flows with multiple queues need multiple `QUEUE_ID` entries |
 
-## Why this exists
-
-Amazon Connect is widely used in fintech, healthtech and enterprise contact-centres, and developer tooling around it is sparse. The motivation came from production pain: a failed import at 11pm before a go-live, with a generic "Failed to import flow" error caused by a single placeholder ARN; a code review where the only answer to "what does this flow do?" was "import it and look"; ARN-hunting across three environments before every deployment.
-
 ## Repo layout
 
 ```
@@ -253,6 +208,7 @@ amazon-connect-flow-tools/
 ├── arns.json                      config template; copy per environment
 ├── examples/
 │   └── card_management_ivr.json   sanitised 31-action IVR, also the test fixture
+├── docs/flows.md                  production IVR patterns, colour legend
 ├── test/test_tools.py             35 tests, stdlib only
 └── README.md, LICENSE
 ```
